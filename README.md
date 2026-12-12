@@ -3,6 +3,7 @@
 **Five-Agent Solana Trade Consensus Engine, Autonomous Portfolio Allocator, Counterfactual Guardrail Lab & Live MCP JSON-RPC 2.0 Server.**
 
 **Live Web App:** https://aegis-solana.netlify.app  
+**Demo Video (4K 60fps):** https://youtu.be/pm8X9g1oboQ  
 **Live MCP JSON-RPC 2.0 Server:** `https://aegis-solana.netlify.app/api/mcp`  
 **Live Solana Action (Blink) Guard:** `https://aegis-solana.netlify.app/api/actions/guard/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN?tradeUsd=5000`
 
