@@ -1,43 +1,193 @@
+/* Aegis Multi-Prototype Motion & Surface Tokens */
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --canvas: #090b0e;
-  --surface: #111419;
-  --border: #20242c;
-  --ink: #f5f6f8;
+  --lime: #b8ff2e;
+  --emerald: #10f0a0;
+  --mint: #1df2c3;
+  --forest-deep: #0b1507;
+  --teal-deep: #05110f;
+  --aurora-deep: #040d10;
+  --alabaster: #f7f8f6;
+  --ink-dark: #0c140a;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-html {
-  background-color: var(--canvas);
-  color: var(--ink);
-  color-scheme: dark;
-}
-
+html,
 body {
-  background-color: var(--canvas);
-  color: var(--ink);
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  font-family: var(--font-body);
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
+*:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
 }
 
+/* Smooth infinite horizontal marquee (Upmind token pill band) */
+@keyframes marqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 28s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Gentle organic float for hero agent pills */
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.animate-float-1 {
+  animation: floatSlow 5.2s ease-in-out infinite;
+}
+.animate-float-2 {
+  animation: floatSlow 6.4s ease-in-out infinite 0.8s;
+}
+.animate-float-3 {
+  animation: floatSlow 5.8s ease-in-out infinite 1.6s;
+}
+.animate-float-4 {
+  animation: floatSlow 6.9s ease-in-out infinite 2.2s;
+}
+
+/* Luminous pulse & circuit flow */
+@keyframes signalFlow {
+  0% {
+    stroke-dashoffset: 32;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.wire-flow {
+  stroke-dasharray: 8 8;
+  animation: signalFlow 0.9s linear infinite;
+}
+
+@keyframes auraBreath {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.animate-aura {
+  animation: auraBreath 7s ease-in-out infinite;
+}
+
+@keyframes fadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-enter {
+  animation: fadeSlideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-float-1,
+  .animate-float-2,
+  .animate-float-3,
+  .animate-float-4,
+  .wire-flow,
+  .animate-aura,
+  .animate-enter {
+    animation: none !important;
+  }
+}
+
+/* Luminous Lime & Mint Range Sliders */
+input[type="range"].lime-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+}
+input[type="range"].lime-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #b8ff2e;
+  border: 2px solid #091305;
+  box-shadow: 0 0 14px rgba(184, 255, 46, 0.65);
+  cursor: ew-resize;
+}
+
+input[type="range"].mint-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(29, 242, 195, 0.18);
+  cursor: pointer;
+}
+input[type="range"].mint-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #1df2c3;
+  border: 2px solid #040d10;
+  box-shadow: 0 0 16px rgba(29, 242, 195, 0.75);
+  cursor: ew-resize;
+}
+
+/* Wallet Adapter sleek dark-lime pill */
 .wallet-adapter-button {
-  background-color: #181c22 !important;
-  color: #f5f6f8 !important;
-  border: 1px solid #2a2f39 !important;
-  border-radius: 8px !important;
-  height: 36px !important;
-  padding: 0 14px !important;
+  background-color: #b8ff2e !important;
+  color: #091305 !important;
+  font-family: var(--font-body) !important;
   font-size: 13px !important;
-  font-weight: 500 !important;
-  font-family: "DM Sans", system-ui, sans-serif !important;
+  font-weight: 700 !important;
+  height: 38px !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  transition: transform 0.15s ease, opacity 0.15s ease !important;
 }
-
 .wallet-adapter-button:hover {
-  background-color: #21262e !important;
+  transform: translateY(-1px) !important;
+  opacity: 0.92 !important;
 }

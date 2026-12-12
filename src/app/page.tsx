@@ -1,5 +1,5 @@
-import { AegisApp } from "@/components/AegisApp";
+import { Proto1Upmind } from "@/components/Proto1Upmind";
 
 export default function HomePage() {
-  return <AegisApp />;
+  return <Proto1Upmind />;
 }

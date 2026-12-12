@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
 import {
   runAegisTradeGuard,
+  runPortfolioAllocation,
   runAutonomousPoolScout,
   isValidSolanaAddress,
+  KNOWN_SOLANA_TOKENS,
 } from "@/lib/aegisEngine";
 
 const MCP_TOOLS = [
   {
     name: "solana_trade_price_guard",
     description:
-      "Evaluate a proposed Solana token swap against live CoinGecko DEX liquidity, 7-day OHLCV volatility, and Solana Mainnet RPC mint/freeze/holder checks. Returns APPROVE, REDUCE_SIZE, or BLOCK with a traceable rule log.",
+      "Run 3 specialist agents (CoinGecko Liquidity, 7-day OHLCV Volatility, Solana Mainnet RPC Authority) and a Consensus Arbiter on a proposed Solana swap. Returns APPROVE, REDUCE_SIZE, or BLOCK with signed agent ballots and a verifiable receipt hash.",
     inputSchema: {
       type: "object",
       properties: {
@@ -22,9 +24,27 @@ const MCP_TOOLS = [
     },
   },
   {
+    name: "solana_allocate_portfolio",
+    description:
+      "Autonomously allocate a USD budget across multiple Solana SPL tokens inversely weighted by CoinGecko 7-day volatility and DEX depth, automatically vetoing unsafe tokens and enforcing slippage ceilings.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        mints: {
+          type: "array",
+          items: { type: "string" },
+          description: "Array of 2 to 4 Solana SPL token mint addresses",
+        },
+        totalBudgetUsd: { type: "number", description: "Total USD capital budget to allocate" },
+        maxSlippagePct: { type: "number", description: "Per-leg maximum slippage cap (default 1.0)" },
+      },
+      required: ["mints", "totalBudgetUsd"],
+    },
+  },
+  {
     name: "solana_explain_price_move",
     description:
-      "Explain why a Solana token moved over the past 24 hours using traceable CoinGecko DEX volume, buy/sell imbalance, liquidity turnover, and 7-day OHLCV range.",
+      "Explain why a Solana token moved over the past 24 hours using traceable CoinGecko DEX volume, buy/sell imbalance, liquidity turnover, and 7-day 4h OHLCV range.",
     inputSchema: {
       type: "object",
       properties: {
@@ -40,7 +60,7 @@ const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        minLiquidityUsd: { type: "number", description: "Minimum pool liquidity floor in USD (default 100000)" },
+        minLiquidityUsd: { type: "number", description: "Minimum pool liquidity floor in USD (default 250000)" },
       },
     },
   },
@@ -49,7 +69,7 @@ const MCP_TOOLS = [
 export async function GET() {
   return NextResponse.json({
     name: "aegis-solana-mcp",
-    version: "1.0.0",
+    version: "2.0.0",
     protocol: "MCP JSON-RPC 2.0 over HTTP",
     endpoint: "/api/mcp",
     tools: MCP_TOOLS,
@@ -77,7 +97,7 @@ export async function POST(req: Request) {
       id,
       result: {
         protocolVersion: "2024-11-05",
-        serverInfo: { name: "aegis-solana-mcp", version: "1.0.0" },
+        serverInfo: { name: "aegis-solana-mcp", version: "2.0.0" },
         capabilities: { tools: {} },
       },
     });
@@ -96,7 +116,8 @@ export async function POST(req: Request) {
     const args = body?.params?.arguments || {};
 
     if (toolName === "solana_trade_price_guard" || toolName === "solana_explain_price_move") {
-      if (!args.mint || !isValidSolanaAddress(String(args.mint))) {
+      const rawMint = String(args.mint || KNOWN_SOLANA_TOKENS.JUP.mint);
+      if (!isValidSolanaAddress(rawMint)) {
         return NextResponse.json({
           jsonrpc: "2.0",
           id,
@@ -104,8 +125,8 @@ export async function POST(req: Request) {
         });
       }
       const evaluation = await runAegisTradeGuard({
-        mint: String(args.mint),
-        tradeUsd: Number(args.tradeUsd || 2500),
+        mint: rawMint,
+        tradeUsd: Number(args.tradeUsd || 15000),
         policy: {
           ...(args.minLiquidityUsd ? { minLiquidityUsd: Number(args.minLiquidityUsd) } : {}),
           ...(args.maxSlippagePct ? { maxSlippagePct: Number(args.maxSlippagePct) } : {}),
@@ -121,8 +142,34 @@ export async function POST(req: Request) {
       });
     }
 
+    if (toolName === "solana_allocate_portfolio") {
+      const mints: string[] =
+        Array.isArray(args.mints) && args.mints.length >= 2
+          ? args.mints.map(String)
+          : [
+              KNOWN_SOLANA_TOKENS.JUP.mint,
+              KNOWN_SOLANA_TOKENS.WIF.mint,
+              KNOWN_SOLANA_TOKENS.BONK.mint,
+            ];
+      const allocation = await runPortfolioAllocation({
+        mints,
+        totalBudgetUsd: Number(args.totalBudgetUsd || 25000),
+        policy: {
+          ...(args.maxSlippagePct ? { maxSlippagePct: Number(args.maxSlippagePct) } : {}),
+        },
+      });
+      return NextResponse.json({
+        jsonrpc: "2.0",
+        id,
+        result: {
+          content: [{ type: "text", text: JSON.stringify(allocation, null, 2) }],
+          structuredContent: allocation,
+        },
+      });
+    }
+
     if (toolName === "solana_scout_safe_pools") {
-      const scout = await runAutonomousPoolScout(Number(args.minLiquidityUsd || 100_000));
+      const scout = await runAutonomousPoolScout(Number(args.minLiquidityUsd || 250_000));
       return NextResponse.json({
         jsonrpc: "2.0",
         id,
